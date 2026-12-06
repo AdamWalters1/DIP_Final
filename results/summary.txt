@@ -1,0 +1,253 @@
+Edge-aware preprocessing for Canny
+Synthetic F1 uses a 1-pixel Chebyshev tolerance against geometric boundaries.
+locDet / locRef are mean Chebyshev distances, capped at 8.
+falseFlat is the fraction of detections more than 3 pixels from every true boundary.
+Photograph F1 (exp4_real) is agreement with Canny on the original photo, not geometric accuracy.
+Canny sigma = 1.50. High threshold = 0.12 of the 98th percentile of the NMS ridge. Low/high = 0.40.
+Gamma = 0.60. AGCWD alpha = 0.50. CLAHE clip = 0.010 on a 8x8 tile grid.
+Gaussian sigma = 1.00. Median window = 3. Bilateral sigma_s = 2.00, sigma_r = 25.0.
+Diffusion iterations = 12, kappa = 30.0, lambda = 0.20.
+
+== exp1_contrast ==
+clean
+  method                            F1       P       R  locRef    flat
+  none                           0.989   1.000   0.978   0.516   0.000
+  gamma                          0.989   1.000   0.978   0.516   0.000
+  histeq                         0.989   1.000   0.978   0.516   0.000
+  agcwd                          0.989   1.000   0.978   0.516   0.000
+  clahe                          0.989   1.000   0.978   0.516   0.000
+  highest mean F1: none (0.989)
+dim
+  method                            F1       P       R  locRef    flat
+  none                           0.989   1.000   0.978   0.516   0.000
+  gamma                          0.989   1.000   0.978   0.516   0.000
+  histeq                         0.989   1.000   0.978   0.516   0.000
+  agcwd                          0.989   1.000   0.978   0.516   0.000
+  clahe                          0.989   1.000   0.978   0.516   0.000
+  highest mean F1: none (0.989)
+lowcontrast
+  method                            F1       P       R  locRef    flat
+  none                           0.989   1.000   0.978   0.516   0.000
+  gamma                          0.989   1.000   0.978   0.516   0.000
+  histeq                         0.989   1.000   0.978   0.516   0.000
+  agcwd                          0.989   1.000   0.978   0.516   0.000
+  clahe                          0.989   1.000   0.978   0.516   0.000
+  highest mean F1: none (0.989)
+
+== exp2_denoise ==
+gaussian 5
+  method                            F1       P       R  locRef    flat
+  none                           0.780   0.756   0.983   0.510   0.244
+  gaussian                       0.924   0.896   0.978   0.516   0.104
+  median                         0.833   0.821   0.932   0.972   0.179
+  bilateral                      0.989   1.000   0.978   0.516   0.000
+  diffusion                      0.989   1.000   0.978   0.516   0.000
+  highest mean F1: bilateral (0.989)
+gaussian 15
+  method                            F1       P       R  locRef    flat
+  none                           0.341   0.259   0.998   0.479   0.735
+  gaussian                       0.516   0.486   0.978   0.517   0.513
+  median                         0.437   0.403   0.943   0.869   0.588
+  bilateral                      0.566   0.539   0.990   0.496   0.459
+  diffusion                      0.964   0.944   0.991   0.495   0.056
+  highest mean F1: diffusion (0.964)
+gaussian 30
+  method                            F1       P       R  locRef    flat
+  none                           0.095   0.051   0.996   0.487   0.935
+  gaussian                       0.121   0.067   0.974   0.535   0.926
+  median                         0.104   0.056   0.989   0.504   0.929
+  bilateral                      0.136   0.076   0.994   0.492   0.913
+  diffusion                      0.257   0.174   0.993   0.495   0.818
+  highest mean F1: diffusion (0.257)
+impulse 0.01
+  method                            F1       P       R  locRef    flat
+  none                           0.402   0.261   0.987   0.505   0.722
+  gaussian                       0.611   0.488   0.977   0.522   0.507
+  median                         0.961   1.000   0.933   0.947   0.000
+  bilateral                      0.409   0.267   0.985   0.510   0.716
+  diffusion                      0.405   0.264   0.984   0.515   0.718
+  highest mean F1: median (0.961)
+impulse 0.05
+  method                            F1       P       R  locRef    flat
+  none                           0.149   0.082   0.998   0.485   0.895
+  gaussian                       0.154   0.086   0.970   0.544   0.903
+  median                         0.961   1.000   0.932   0.953   0.000
+  bilateral                      0.153   0.085   0.994   0.496   0.893
+  diffusion                      0.152   0.084   0.990   0.514   0.892
+  highest mean F1: median (0.961)
+impulse 0.1
+  method                            F1       P       R  locRef    flat
+  none                           0.108   0.058   0.995   0.505   0.915
+  gaussian                       0.110   0.060   0.969   0.569   0.925
+  median                         0.957   0.977   0.944   0.810   0.022
+  bilateral                      0.108   0.058   0.993   0.515   0.914
+  diffusion                      0.108   0.058   0.986   0.535   0.914
+  highest mean F1: median (0.957)
+
+== exp2_equivalence ==
+clean
+  method                            F1       P       R  locRef    flat
+  prefilter_sigma1               0.989   1.000   0.978   0.516   0.000
+  matched_canny_sigma            0.989   1.000   0.978   0.516   0.000
+  highest mean F1: prefilter_sigma1 (0.989)
+gaussian 15
+  method                            F1       P       R  locRef    flat
+  prefilter_sigma1               0.516   0.486   0.978   0.517   0.513
+  matched_canny_sigma            0.507   0.471   0.978   0.517   0.527
+  highest mean F1: prefilter_sigma1 (0.516)
+
+== exp3_order ==
+dim_gaussian 5
+  method                            F1       P       R  locRef    flat
+  histeq_then_gaussian           0.102   0.055   0.982   0.519   0.934
+  gaussian_then_histeq           0.062   0.033   0.540   1.435   0.932
+  agcwd_then_diffusion           0.319   0.209   0.998   0.476   0.785
+  diffusion_then_agcwd           0.140   0.079   0.836   0.847   0.910
+  diffusion_only                 0.812   0.793   0.979   0.517   0.207
+  agcwd_only                     0.092   0.049   0.997   0.476   0.940
+  highest mean F1: diffusion_only (0.812)
+dim_impulse 0.05
+  method                            F1       P       R  locRef    flat
+  histeq_then_median             0.962   1.000   0.934   0.930   0.000
+  median_then_histeq             0.962   1.000   0.934   0.930   0.000
+  agcwd_then_median              0.962   1.000   0.934   0.930   0.000
+  median_then_agcwd              0.962   1.000   0.934   0.930   0.000
+  highest mean F1: histeq_then_median (0.962)
+low_gaussian 5
+  method                            F1       P       R  locRef    flat
+  histeq_then_gaussian           0.101   0.054   0.979   0.528   0.933
+  gaussian_then_histeq           0.071   0.038   0.627   1.275   0.930
+  diffusion_only                 0.713   0.698   0.913   0.638   0.268
+  clahe_then_diffusion           0.547   0.451   0.978   0.527   0.545
+  diffusion_then_clahe           0.180   0.106   0.902   0.663   0.882
+  clahe_only                     0.090   0.048   0.998   0.480   0.934
+  highest mean F1: diffusion_only (0.713)
+
+== exp4_pipeline ==
+gaussian 15
+  method                            F1       P       R  locRef    flat
+  none                           0.341   0.259   0.998   0.479   0.735
+  histeq                         0.089   0.047   0.997   0.480   0.934
+  classical_denoise              0.516   0.486   0.978   0.517   0.513
+  classical_then_histeq          0.060   0.032   0.508   1.488   0.931
+  auto                           0.964   0.944   0.991   0.495   0.056
+  highest mean F1: auto (0.964)
+impulse 0.05
+  method                            F1       P       R  locRef    flat
+  none                           0.149   0.082   0.998   0.485   0.895
+  histeq                         0.118   0.065   0.898   0.745   0.896
+  classical_denoise              0.961   1.000   0.932   0.953   0.000
+  classical_then_histeq          0.961   1.000   0.932   0.953   0.000
+  auto                           0.961   1.000   0.932   0.953   0.000
+  highest mean F1: classical_denoise (0.961)
+dim
+  method                            F1       P       R  locRef    flat
+  none                           0.989   1.000   0.978   0.516   0.000
+  histeq                         0.989   1.000   0.978   0.516   0.000
+  classical_denoise              0.989   1.000   0.978   0.516   0.000
+  classical_then_histeq          0.716   0.931   0.592   1.434   0.000
+  auto                           0.989   1.000   0.978   0.516   0.000
+  highest mean F1: none (0.989)
+lowcontrast
+  method                            F1       P       R  locRef    flat
+  none                           0.989   1.000   0.978   0.516   0.000
+  histeq                         0.989   1.000   0.978   0.516   0.000
+  classical_denoise              0.989   1.000   0.978   0.516   0.000
+  classical_then_histeq          0.712   0.960   0.574   1.383   0.000
+  auto                           0.989   1.000   0.978   0.516   0.000
+  highest mean F1: none (0.989)
+dim_gaussian 5
+  method                            F1       P       R  locRef    flat
+  none                           0.264   0.192   0.995   0.485   0.800
+  histeq                         0.089   0.047   0.996   0.485   0.934
+  classical_denoise              0.453   0.395   0.978   0.519   0.603
+  classical_then_histeq          0.062   0.033   0.540   1.435   0.932
+  auto                           0.812   0.793   0.979   0.517   0.207
+  highest mean F1: auto (0.812)
+dim_impulse 0.05
+  method                            F1       P       R  locRef    flat
+  none                           0.151   0.083   0.974   0.582   0.874
+  histeq                         0.122   0.067   0.914   0.713   0.893
+  classical_denoise              0.962   1.000   0.934   0.930   0.000
+  classical_then_histeq          0.962   1.000   0.934   0.930   0.000
+  auto                           0.962   1.000   0.934   0.930   0.000
+  highest mean F1: classical_then_histeq (0.962)
+low_gaussian 5
+  method                            F1       P       R  locRef    flat
+  none                           0.100   0.053   0.997   0.484   0.934
+  histeq                         0.089   0.047   0.996   0.491   0.929
+  classical_denoise              0.144   0.082   0.975   0.529   0.913
+  classical_then_histeq          0.071   0.038   0.627   1.275   0.930
+  auto                           0.713   0.698   0.913   0.638   0.268
+  highest mean F1: auto (0.713)
+
+== exp4_real ==
+clean
+  method                            F1       P       R  locRef    flat
+  none                           1.000   1.000   1.000   0.000   0.000
+  histeq                         0.853   0.790   0.926   0.401   0.132
+  classical_denoise              0.912   0.989   0.846   0.751   0.002
+  classical_then_histeq          0.832   0.820   0.845   0.875   0.113
+  auto                           1.000   1.000   1.000   0.000   0.000
+  highest mean F1: none (1.000)
+dim
+  method                            F1       P       R  locRef    flat
+  none                           1.000   1.000   1.000   0.000   0.000
+  histeq                         0.838   0.763   0.928   0.424   0.163
+  classical_denoise              0.912   0.989   0.846   0.751   0.002
+  classical_then_histeq          0.817   0.800   0.835   0.915   0.130
+  auto                           0.928   0.906   0.951   0.314   0.035
+  highest mean F1: none (1.000)
+dim_gaussian 5
+  method                            F1       P       R  locRef    flat
+  none                           0.740   0.602   0.959   0.311   0.315
+  histeq                         0.557   0.394   0.948   0.408   0.530
+  classical_denoise              0.855   0.831   0.881   0.578   0.106
+  classical_then_histeq          0.512   0.368   0.838   0.895   0.572
+  auto                           0.735   0.961   0.596   2.090   0.002
+  highest mean F1: classical_denoise (0.855)
+impulse 0.05
+  method                            F1       P       R  locRef    flat
+  none                           0.576   0.411   0.966   0.369   0.490
+  histeq                         0.553   0.392   0.937   0.467   0.505
+  classical_denoise              0.905   0.969   0.849   0.693   0.005
+  classical_then_histeq          0.818   0.787   0.852   0.732   0.132
+  auto                           0.905   0.969   0.849   0.693   0.005
+  highest mean F1: classical_denoise (0.905)
+
+Mean absolute F1 gap, Gaussian prefilter vs matched Canny sigma: 0.004
+
+Automatic pipeline choices
+  experiment       image          F1       detail
+  exp4_pipeline    steps          0.873    auto:diffusion
+  exp4_pipeline    steps          1.000    auto:median
+  exp4_pipeline    steps          1.000    auto:agcwd
+  exp4_pipeline    steps          1.000    auto:clahe
+  exp4_pipeline    steps          0.291    auto:diffusion
+  exp4_pipeline    steps          1.000    auto:median_then_agcwd
+  exp4_pipeline    steps          0.176    auto:diffusion
+  exp4_pipeline    square         1.000    auto:diffusion
+  exp4_pipeline    square         1.000    auto:median
+  exp4_pipeline    square         1.000    auto:agcwd
+  exp4_pipeline    square         1.000    auto:clahe
+  exp4_pipeline    square         1.000    auto:diffusion
+  exp4_pipeline    square         1.000    auto:median_then_agcwd
+  exp4_pipeline    square         0.968    auto:diffusion
+  exp4_pipeline    lines          0.981    auto:diffusion
+  exp4_pipeline    lines          0.845    auto:median_then_clahe
+  exp4_pipeline    lines          0.955    auto:agcwd
+  exp4_pipeline    lines          0.955    auto:clahe
+  exp4_pipeline    lines          0.957    auto:diffusion
+  exp4_pipeline    lines          0.850    auto:median_then_agcwd
+  exp4_pipeline    lines          0.739    auto:diffusion
+  exp4_pipeline    circles        1.000    auto:diffusion
+  exp4_pipeline    circles        0.998    auto:median
+  exp4_pipeline    circles        1.000    auto:agcwd
+  exp4_pipeline    circles        1.000    auto:clahe
+  exp4_pipeline    circles        1.000    auto:diffusion
+  exp4_pipeline    circles        0.998    auto:median_then_agcwd
+  exp4_pipeline    circles        0.967    auto:diffusion
+  exp4_real        cameraman      1.000    auto:none
+  exp4_real        cameraman      0.928    auto:agcwd
+  exp4_real        cameraman      0.735    auto:diffusion
+  exp4_real        cameraman      0.905    auto:median

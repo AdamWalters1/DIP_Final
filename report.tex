@@ -1,0 +1,308 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{float}
+\AtBeginDocument{\renewcommand{\ttdefault}{cmtt}}
+
+\begin{document}
+
+\title{Effect of Image Enhancement and Noise Reduction on Edge Detection}
+
+\author{
+\IEEEauthorblockN{Shlok Daftari and Adam Walters}
+\IEEEauthorblockA{ECE 4580, Digital Image Processing\\
+December 2026}
+}
+
+\maketitle
+
+\begin{abstract}
+Canny edge detection is run after contrast enhancement and noise reduction, with the detector held fixed, to measure when preprocessing changes the edge map. Four piecewise-constant charts supply geometric boundaries. Gamma correction, histogram equalization, adaptive gamma correction with a weighting distribution (AGCWD), and contrast-limited adaptive histogram equalization (CLAHE) are the contrast stages. A Gaussian blur, a median, a bilateral filter, and anisotropic diffusion are the denoisers. On these charts a global or local contrast map does not move the detected boundaries: every contrast method scores the same $F_1=0.989$ as doing nothing, because the Canny threshold is a fixed fraction of the strongest ridge and a lookup table scales the ridges together. The denoiser has to match the noise. At Gaussian $\sigma=15$, diffusion reaches $F_1=0.964$ against $0.516$ for a Gaussian blur and $0.341$ for no filtering. A $3\times 3$ median holds $F_1$ near $0.96$ at 1\%, 5\%, and 10\% salt-and-pepper noise, where the other filters fall to between $0.11$ and $0.61$. Pairing a contrast stretch with diffusion lowers the score. Diffusion alone on a dim, lightly noisy chart scores $0.812$; AGCWD before diffusion scores $0.319$, and AGCWD after diffusion scores $0.140$. A Gaussian prefilter is the same operation as raising Canny's own $\sigma$: the mean absolute $F_1$ gap is $0.004$.
+\end{abstract}
+
+\begin{IEEEkeywords}
+edge detection, Canny detector, anisotropic diffusion, bilateral filter, adaptive gamma correction, histogram equalization
+\end{IEEEkeywords}
+
+\section{Method}
+The question is the one in the project proposal. Contrast enhancement and noise reduction both change the gradient that Canny thresholds, and the order of the two operations can matter. The comparison keeps that question and adds the edge-preserving smoothers that a Gaussian blur is not. Every number below comes from \texttt{run\_experiments.m}. The filters, the detector, and the scores are implemented in base MATLAB. No Image Processing Toolbox function is called.
+
+\subsection{Charts and the reference boundary}
+Four $256\times 256$ charts are built from flat regions, so the boundary is known before any detector runs. \texttt{steps} is five vertical bands with neighbor contrasts of $25$, $55$, $70$, and $60$ gray levels. \texttt{square} is one bright square. \texttt{lines} is a set of bars of width $1$, $2$, and $4$. \texttt{circles} is a strong disk, contrast $170$, and a weak disk, contrast $45$. Fig.~\ref{fig:charts} shows the four charts.
+
+The reference mask marks every pixel that touches a pixel of a different gray level. A step therefore has a reference two pixels thick, one on each side. Canny's non-maximum suppression keeps one pixel. A match within one pixel counts for both. The clean-image ceiling this produces is $F_1=0.989$, with precision $1$ and recall $0.978$, not $1$. The missing recall is the second side of each step, half a pixel away on average: the mean distance from a reference pixel to the nearest detection, capped at $8$, is $0.516$ on every clean row of Table~\ref{tab:contrast}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{results/synthetic_overview.png}
+\caption{Synthetic charts and the geometric boundaries used as ground truth. Each boundary pixel is a pixel that touches a different gray level.}
+\label{fig:charts}
+\end{figure}
+
+\subsection{The detector is frozen}
+Canny uses the derivative-of-Gaussian, non-maximum suppression, and hysteresis from the third class project, at one scale, $\sigma=1.5$. The threshold rule is the part that changed. On a flat chart the $70$th percentile of the raw gradient magnitude is about zero, because almost every pixel is flat, and that rule marks noise. The high threshold is instead $0.12$ times the $98$th percentile of the nonzero non-maximum-suppression magnitudes. The low threshold is $0.40$ times the high one. Both numbers, and every filter parameter below, are fixed in \texttt{src/projectParams.m} for every arm. A border of $\lceil\sigma\rceil$ pixels is cleared on the detection and on the reference before scoring.
+
+Precision is the fraction of detected pixels that lie within a $1$-pixel Chebyshev neighborhood of the reference. Recall is the fraction of reference pixels that lie within a $1$-pixel neighborhood of a detection. $F_1$ is the harmonic mean of the two. A second column, called flat in the tables, is the fraction of detections that lie more than $3$ pixels from every reference pixel. When a map is dense, recall stays near $1$ because the tolerance neighborhoods cover the true boundary. The flat fraction and the precision are the columns that say whether the map is usable. That is the same reading as the noise trials in the third class project.
+
+\subsection{Contrast}
+Five contrast stages are compared.
+\begin{itemize}
+\item None.
+\item Gamma correction, $s=255\,(r/255)^{0.6}$. A gamma below one lifts a dim image.
+\item Global histogram equalization on $256$ bins.
+\item AGCWD \cite{huang2013}. With $\alpha=0.5$,
+\begin{equation}
+p_w(\ell)=p_{\max}\left(\frac{p(\ell)-p_{\min}}{p_{\max}-p_{\min}}\right)^{\alpha},
+\label{eq:agcwd}
+\end{equation}
+and $T(\ell)=\ell_{\max}\,(\ell/\ell_{\max})^{1-c_w(\ell)}$, where $c_w$ is the normalized cumulative sum of $p_w$. Level $0$ is left at $0$.
+\item CLAHE \cite{zuiderveld1994} on an $8\times 8$ tile grid with a clip limit of $0.01$ of each tile's population. The excess is spread across bins, and the four surrounding tile maps are bilinearly interpolated. The clip is what keeps a constant tile from mapping to white.
+\end{itemize}
+
+\subsection{Noise reduction}
+Five denoisers are compared.
+\begin{itemize}
+\item None.
+\item A separable Gaussian of $\sigma=1.0$, support $\lceil 4\sigma\rceil$, unit sum, replicate borders.
+\item A $3\times 3$ median with replicate borders.
+\item A bilateral filter \cite{tomasi1998} with spatial $\sigma_s=2$, truncated at $2\sigma_s$, and range $\sigma_r=25$ gray levels. The weight on a neighbor is the product of a spatial Gaussian and a Gaussian of the intensity difference, so the two sides of an edge are not averaged.
+\item Anisotropic diffusion \cite{perona1990} for $12$ iterations, conduction $c=\exp(-(|\nabla I|/\kappa)^2)$ with $\kappa=30$, and step $\lambda=0.20$. Flux through the image border is zero.
+\end{itemize}
+
+\subsection{Degradations}
+Dimming multiplies the chart by $0.30$. Low contrast maps the gray range onto $[100,150]$. Noise is added after that intensity change, which is the low-light order: the signal shrinks, then a noise of fixed size is added. Gaussian noise uses $\sigma\in\{5,15,30\}$. Salt-and-pepper noise replaces a fraction $0.01$, $0.05$, or $0.10$ of the pixels with $0$ and $255$ in equal number. Each noisy copy is drawn from a seed that depends on the chart name and the degradation, so every method sees the same pixels.
+
+The combined trials use Gaussian $\sigma=5$ on the dim and low-contrast charts. $\sigma=15$ on a chart that has already been multiplied by $0.30$ leaves every method as a field of false edges. That failure is real, and it is why the order comparison is reported at $\sigma=5$, where a boundary can still be recovered. The full-scale sweep in Section~\ref{sec:denoise} still includes $\sigma=15$ and $\sigma=30$.
+
+\subsection{Score against a photograph}
+\texttt{cameraman.png} has no geometric boundary. $F_1$ on that image is agreement with Canny run on the untouched photograph, under the same tolerance. It is labeled as agreement wherever it appears. Dimming and noise are applied to a copy. The reference stays the clean detection.
+
+\subsection{The automatic pipeline}
+The pipeline is not told which degradation was applied. A $3\times 3$ median residual supplies the test. Pixels stuck at $0$ or $255$ whose residual is at least $35$ gray levels, at a fraction of at least $0.004$, and with a median absolute residual of at most $10$, are read as impulse noise and removed with the median. A median absolute residual of at least $2$ is read as Gaussian noise. The value $2$ sits between the residual of the clean cameraman, about $1$, and the residual of Gaussian $\sigma=5$ on the charts, about $3$. Anything else is left undenoised.
+
+Contrast uses the bright end of the histogram, not the mean. A bright square on a dark field has a low mean and is not a dim image. If the $98$th percentile is below $100$, the stage is AGCWD. Otherwise, if the standard deviation is below $35$, the stage is CLAHE.
+
+Under Gaussian noise the pipeline runs diffusion and does not stretch contrast. The order experiment is where a stretch is added on purpose. Under impulse noise the median runs first, and AGCWD or CLAHE runs on the cleaned image when the rule above asks for it. The Gaussian choice is the winner of the denoise sweep on these same charts, so the pipeline numbers on the charts restate that sweep. The photograph is the image that sweep did not see.
+
+\section{Experimental Results}
+
+\subsection{Contrast without noise}
+Table~\ref{tab:contrast} is the mean over the four charts. The five methods produce the same $F_1$, the same precision, and the same recall on the clean charts, on the dimmed charts, and on the low-contrast charts. Fig.~\ref{fig:enhance} shows why the intensities are not the same picture. Gamma and AGCWD lift the dim bands. Histogram equalization and AGCWD spread the two disks. CLAHE barely moves a chart that is already made of a few flat regions. Fig.~\ref{fig:exp1edges} is the corresponding edge maps. The boundaries sit on the same pixels.
+
+\begin{table}[t]
+\caption{Contrast only. Mean over four charts. The flat fraction is $0$ in every cell.}
+\label{tab:contrast}
+\centering
+\begin{tabular}{lccc}
+\hline
+Condition & $F_1$ & Precision & Recall \\
+\hline
+Clean, dim, or low contrast & & & \\
+\quad any of the five stages & 0.989 & 1.000 & 0.978 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{results/exp1_enhanced.png}
+\caption{Experiment 1 intensities. Top: dim steps. Bottom: low-contrast circles. The photographs change. The edge maps in Fig.~\ref{fig:exp1edges} do not.}
+\label{fig:enhance}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{results/exp1_edges.png}
+\caption{Experiment 1 edges. Top: dim steps. Bottom: low-contrast circles. Ground truth and all five contrast stages mark the same boundaries.}
+\label{fig:exp1edges}
+\end{figure}
+
+\subsection{Denoising}
+\label{sec:denoise}
+Table~\ref{tab:denoise} separates the noise levels. At Gaussian $\sigma=5$, bilateral filtering and diffusion both reach the clean ceiling, $F_1=0.989$. A Gaussian blur reaches $0.924$. At $\sigma=15$ the two edge-preserving filters split: diffusion holds $F_1=0.964$ with a flat-edge fraction of $0.056$, and bilateral filtering falls to $0.566$ with a flat-edge fraction of $0.459$. The range $\sigma_r=25$ still mixes neighbors across the weaker steps once the noise is that large. At $\sigma=30$ every method fails. Diffusion remains the highest, at $0.257$, and $0.818$ of its detections are far from any true boundary. Recall stays above $0.97$ in that row, which is the dense-map effect: the true boundary is covered, and the map is still unusable.
+
+Salt-and-pepper noise is a different failure. The median stays between $0.957$ and $0.961$ from 1\% through 10\%, with precision $1.000$ at 1\% and at 5\%. Bilateral filtering and diffusion score within $0.01$ of no filtering at 5\% and at 10\%. A Gaussian blur helps only at 1\%, where it reaches $0.611$ against $0.402$ for no filtering, and it does not remove the impulses. Fig.~\ref{fig:exp2} is the line chart at $\sigma=15$ and at 5\% impulse. Fig.~\ref{fig:exp2bars} is the full sweep.
+
+\begin{table*}[t]
+\caption{Denoise only. Mean $F_1$ over four charts.}
+\label{tab:denoise}
+\centering
+\begin{tabular}{lccccc}
+\hline
+Degradation & None & Gaussian & Median & Bilateral & Diffusion \\
+\hline
+Gaussian $\sigma=5$  & 0.780 & 0.924 & 0.833 & 0.989 & 0.989 \\
+Gaussian $\sigma=15$ & 0.341 & 0.516 & 0.437 & 0.566 & 0.964 \\
+Gaussian $\sigma=30$ & 0.095 & 0.121 & 0.104 & 0.136 & 0.257 \\
+Impulse 1\%          & 0.402 & 0.611 & 0.961 & 0.409 & 0.405 \\
+Impulse 5\%          & 0.149 & 0.154 & 0.961 & 0.153 & 0.152 \\
+Impulse 10\%         & 0.108 & 0.110 & 0.957 & 0.108 & 0.108 \\
+\hline
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{results/exp2_edges.png}
+\caption{Experiment 2 on the line chart. Top: Gaussian $\sigma=15$. Bottom: 5\% salt-and-pepper. Diffusion clears the Gaussian case. The median clears the impulse case. Bilateral filtering leaves speckle at $\sigma=15$.}
+\label{fig:exp2}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{results/exp2_f1.png}
+\caption{Experiment 2 mean $F_1$ by noise level. Diffusion leads the Gaussian columns and collapses with everything else at $\sigma=30$. The median is the only impulse filter.}
+\label{fig:exp2bars}
+\end{figure}
+
+A Gaussian of $\sigma=1$ followed by Canny at $\sigma=1.5$ was scored against Canny at $\sigma=\sqrt{1.5^2+1^2}\approx 1.80$ with no prefilter. On the clean charts both scores are $0.989$. Under Gaussian $\sigma=15$ they are $0.516$ and $0.507$. The mean absolute gap, clean and noisy together, is $0.004$. Prefiltering with the same kernel Canny already applies retunes the scale. It is not a second denoiser. Fig.~\ref{fig:equiv} is the noisy line chart under the two settings.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{results/exp2_gaussian_equivalence.png}
+\caption{Line chart, Gaussian $\sigma=15$. A unit-$\sigma$ Gaussian prefilter followed by Canny at $\sigma=1.5$ matches Canny at the combined $\sigma$.}
+\label{fig:equiv}
+\end{figure}
+
+\subsection{Order}
+Table~\ref{tab:order} is the dim chart plus Gaussian $\sigma=5$, the low-contrast chart plus the same noise, and the dim chart plus 5\% impulse noise. Diffusion alone scores $0.812$ on the dim noisy charts and $0.713$ on the low-contrast noisy charts. AGCWD alone on the dim noisy charts scores $0.092$, and CLAHE alone on the low-contrast noisy charts scores $0.090$. The stretch amplifies the noise, and the relative threshold then keeps it.
+
+Putting AGCWD before diffusion scores $0.319$. Putting it after scores $0.140$. CLAHE before diffusion scores $0.547$; CLAHE after diffusion scores $0.180$. The better order is the stretch first, while the edges are still large enough for $\kappa=30$ to keep them, and the diffusion second. Both orders lose to diffusion with no stretch. The stretch creates ridges that $\kappa=30$ does not fully remove. Histogram equalization paired with a Gaussian blur scores between $0.062$ and $0.102$ in every Gaussian row. Fig.~\ref{fig:exp3} shows the two proposal orders as speckle and the AGCWD-then-diffusion map as a partial recovery of the square, still with false edges that diffusion alone does not have in the table.
+
+Impulse noise does not have this split. Any chain that contains the $3\times 3$ median scores $F_1=0.962$, whether the contrast stage is histogram equalization or AGCWD and whether it runs first or second. The median deletes the impulses. The contrast stage then sees a clean dim chart, which Section~III-A already showed does not move the boundaries.
+
+\begin{table}[t]
+\caption{Operation order. Mean $F_1$ over four charts. Gaussian noise is $\sigma=5$. Impulse noise is 5\%.}
+\label{tab:order}
+\centering
+\begin{tabular}{lc}
+\hline
+Method & $F_1$ \\
+\hline
+\multicolumn{2}{l}{Dim, then Gaussian} \\
+\quad diffusion only            & 0.812 \\
+\quad AGCWD, then diffusion     & 0.319 \\
+\quad diffusion, then AGCWD     & 0.140 \\
+\quad histogram eq., then Gaussian & 0.102 \\
+\quad Gaussian, then histogram eq. & 0.062 \\
+\quad AGCWD only                & 0.092 \\
+\hline
+\multicolumn{2}{l}{Low contrast, then Gaussian} \\
+\quad diffusion only            & 0.713 \\
+\quad CLAHE, then diffusion     & 0.547 \\
+\quad diffusion, then CLAHE     & 0.180 \\
+\quad histogram eq., then Gaussian & 0.101 \\
+\quad Gaussian, then histogram eq. & 0.071 \\
+\quad CLAHE only                & 0.090 \\
+\hline
+\multicolumn{2}{l}{Dim, then 5\% impulse} \\
+\quad any median chain          & 0.962 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{results/exp3_edges.png}
+\caption{Experiment 3, dim image plus Gaussian $\sigma=5$. Top: steps. Bottom: square. Histogram equalization in either order fills the map. AGCWD then diffusion recovers the square and keeps stray edges. AGCWD after diffusion puts the residual noise back.}
+\label{fig:exp3}
+\end{figure*}
+
+\subsection{Pipeline against the proposal's four conditions}
+The proposal's four arms are no preprocessing, histogram equalization, the classical denoiser matched to the noise (a Gaussian blur, or a median when the noise is impulse), and that denoiser followed by histogram equalization. The automatic rule is the fifth arm. Table~\ref{tab:pipe} is the mean over the four charts.
+
+On full-scale Gaussian $\sigma=15$ the automatic arm scores $0.964$, the classical blur $0.516$, no preprocessing $0.341$, histogram equalization $0.089$, and blur-then-equalization $0.060$. On the dim chart with $\sigma=5$ the automatic arm scores $0.812$ against $0.453$ for the classical blur. On the low-contrast chart with $\sigma=5$ it scores $0.713$ against $0.144$. On 5\% impulse noise it ties the classical median at $0.961$. These chart numbers repeat the sweep. They are not a second, unseen test.
+
+The average hides one split. Under dimming plus $\sigma=5$, diffusion scores $1.000$ on the square, $1.000$ on the circles, $0.957$ on the bars, and $0.291$ on the steps. The weakest step in that chart has contrast $25\times 0.30=7.5$ gray levels against noise of standard deviation $5$. $\kappa=30$ treats that step as a gradient to smooth. The mean $0.812$ is the strong boundaries, not every boundary.
+
+Histogram equalization after a classical blur is the worst Gaussian arm in the table, at $0.060$ and $0.062$. The blur is not by itself the cause. On a clean dim chart the blur alone still scores $0.989$. Blur followed by histogram equalization falls to $0.716$, with precision $0.931$ and recall $0.592$. The blur turns each step into a short ramp, and equalization then spends its mapping on those ramps, so some boundaries drop below $0.12$ of the strongest ridge. The clean low-contrast row does the same thing and scores $0.712$.
+
+\begin{table}[t]
+\caption{Proposal arms and the automatic pipeline. Mean $F_1$ on the four charts.}
+\label{tab:pipe}
+\centering
+\begin{tabular}{lccc}
+\hline
+Arm & Gauss.\ $15$ & Dim+$\sigma=5$ & Impulse $5\%$ \\
+\hline
+None & 0.341 & 0.264 & 0.149 \\
+Histogram eq. & 0.089 & 0.089 & 0.118 \\
+Classical denoise & 0.516 & 0.453 & 0.961 \\
+Classical then eq. & 0.060 & 0.062 & 0.961 \\
+Automatic & 0.964 & 0.812 & 0.961 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Cameraman}
+Table~\ref{tab:photo} is agreement with Canny on the original photograph. On the untouched image the pipeline selects no preprocessing and the agreement is $1$. Dimming alone does not change that reference: the ``none'' row on the dim photograph is also $1.000$, which is the same relative-threshold result as Table~\ref{tab:contrast}. AGCWD on the dim photograph agrees at $0.928$. Histogram equalization agrees at $0.838$.
+
+With dimming and Gaussian $\sigma=5$, a classical Gaussian blur agrees at $0.855$ (precision $0.831$, recall $0.881$). Diffusion agrees at $0.735$ with precision $0.961$, recall $0.596$, and a flat-edge fraction of $0.002$. The diffusion map has almost no detections far from the original edges. It misses more of them. The original Canny marks texture that $\kappa=30$ smooths away, and agreement treats that texture as truth. The geometric trials treat it as nothing, because the charts have no texture. Fig.~\ref{fig:exp4} shows both readings on one page: the circles are a clean pair of curves under diffusion and a filled disk under histogram equalization, while the photograph keeps the figure under diffusion and also drops the tripod hardware and the background detail that the reference still has.
+
+At 5\% impulse noise the pipeline selects the median and ties the classical arm at agreement $0.905$, against $0.576$ with no preprocessing.
+
+\begin{table}[t]
+\caption{Cameraman. $F_1$ is agreement with Canny on the original photograph.}
+\label{tab:photo}
+\centering
+\begin{tabular}{lccc}
+\hline
+Arm & Dim & Dim+$\sigma=5$ & Impulse $5\%$ \\
+\hline
+None & 1.000 & 0.740 & 0.576 \\
+Histogram eq. & 0.838 & 0.557 & 0.553 \\
+Classical denoise & 0.912 & 0.855 & 0.905 \\
+Classical then eq. & 0.817 & 0.512 & 0.818 \\
+Automatic & 0.928 & 0.735 & 0.905 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{results/exp4_edges.png}
+\caption{Experiment 4 on a dim image plus Gaussian $\sigma=5$. Top: circles, scored against the geometric boundary. Bottom: cameraman, scored against Canny on the original. Diffusion recovers both disks. On the photograph it keeps the figure and drops texture the original detector had marked.}
+\label{fig:exp4}
+\end{figure*}
+
+\section{Discussion}
+The contrast result is a property of the threshold, not a claim that the photographs look the same. Fig.~\ref{fig:enhance} is the evidence that they do not. A global lookup sends each flat region to a new constant. The boundary stays on the same pixels. As long as every remaining contrast is above $0.12$ of the strongest ridge, the edge map is unchanged. CLAHE could have broken that invariance by boosting one tile and not another. On these charts it does not: the tiles are large relative to the objects, and the clip keeps the mapping close to the identity. A threshold fixed in absolute gradient units, copied from the clean chart and applied after dimming, would have made enhancement look helpful. It would also have mixed the threshold with the preprocessing. The rule used here asks a different question: after preprocessing, are the true boundaries still among the strong ridges?
+
+They are, until noise is added. Gaussian noise at $\sigma=15$ on a full-scale chart is the operating point that separates the denoisers. Diffusion with $\kappa=30$ smooths gradients below that conduction scale and keeps the chart edges, which are several times larger. Bilateral filtering with $\sigma_r=25$ is less decisive on the weak steps, and the flat-edge fraction rises from $0.056$ to $0.459$. At $\sigma=30$ the noise itself produces ridges above $\kappa$, and diffusion fails with the rest. The median does not belong on Gaussian noise. It belongs on impulses, and it is the only filter in the set that removes them. That split is the reason a single ``noise reduction'' stage, as the proposal named it, is not one operation.
+
+The Gaussian-prefilter comparison ties this result to the scale choice in the third class project. Canny already smooths with a Gaussian. Another Gaussian in front of it adds the variances. The $F_1$ gap of $0.004$ is that identity, up to the discrete kernel and the border clear. An edge-preserving smoother is a different operator because its weights depend on the intensities.
+
+Order is the proposal's other claim, and the measurement is sharper than a single ``combined'' arm. A contrast stretch on residual Gaussian noise builds false ridges. Running the stretch first is less damaging than running it second, because diffusion then has a chance to remove what the stretch amplified, but the false-edge fraction stays high: $0.785$ for AGCWD then diffusion, against $0.207$ for diffusion alone, on the dim charts at $\sigma=5$. Histogram equalization is worse than AGCWD in that role because it spends bins on the noise. Impulse noise is the exception that makes the median look order-invariant. After the median, the chart is clean, and Section~III-A applies.
+
+The photograph does not repeat the chart ranking under dim Gaussian noise. Diffusion is the more precise map and the worse agreement score, $0.735$ against $0.855$ for a mild Gaussian blur. Agreement with a detector that marks texture will reward a preprocessor that keeps the texture. Geometric boundaries do the opposite. Both numbers are reported because they answer different questions. The circles in Fig.~\ref{fig:exp4} are the geometric question. The cameraman row is the agreement question.
+
+The pipeline is a summary of the chart sweep, not an independent confirmation of it. It uses diffusion on Gaussian noise because that sweep said to, and it refuses a contrast stage in that case because the order experiment said the stretch adds false edges. On the charts it therefore matches the best arm by construction. On the cameraman impulse trial it also matches the median, which is the rule generalizing. On the dim cameraman it correctly applies AGCWD and pays a small agreement cost, $0.928$ against $1$ for doing nothing. On the dim, noisy cameraman it applies diffusion and loses the agreement comparison to a lighter blur, for the texture reason above.
+
+Three limits bound the claims. The charts are piecewise constant, so a contrast map cannot reveal a boundary that was not already a step. The pipeline's Gaussian threshold and its choice of diffusion were set from these charts and from one clean photograph's residual. A second photograph could land in the gap between a residual of $1$ and a residual of $3$ and be classified the wrong way. And $\kappa=30$ is one operating point: it is why the weakest dim step, contrast $7.5$, is lost, and why $\sigma=30$ noise is not removed. Changing $\kappa$ with the noise estimate is the natural next measurement. It was not done here, so the reported winner is diffusion at this $\kappa$, not diffusion in general.
+
+\section{Conclusion}
+Contrast enhancement does not change Canny's output on a flat chart when the threshold tracks the strongest ridge. Noise reduction changes it only when the filter matches the noise: anisotropic diffusion for Gaussian noise at moderate level, a median for salt-and-pepper noise, and neither filter for the other noise. A Gaussian blur in front of Canny is a larger Canny $\sigma$. Adding histogram equalization, AGCWD, or CLAHE on top of a Gaussian smoother creates false edges; the less harmful order is the stretch first, and no stretch is better than either order. The same diffusion rule, applied without being told the degradation, recovers the chart boundaries that a classical blur misses, and on one natural image it trades weak texture for a cleaner contour.
+
+\begin{thebibliography}{9}
+\bibitem{canny1986}
+J. Canny, ``A computational approach to edge detection,'' \emph{IEEE Trans. Pattern Anal. Mach. Intell.}, vol. PAMI-8, no. 6, pp. 679--698, Nov. 1986.
+
+\bibitem{huang2013}
+S.-C. Huang, F.-C. Cheng, and Y.-S. Chiu, ``Efficient contrast enhancement using adaptive gamma correction with weighting distribution,'' \emph{IEEE Trans. Image Process.}, vol. 22, no. 3, pp. 1032--1041, Mar. 2013.
+
+\bibitem{tomasi1998}
+C. Tomasi and R. Manduchi, ``Bilateral filtering for gray and color images,'' in \emph{Proc. IEEE Int. Conf. Comput. Vis.}, Bombay, India, Jan. 1998, pp. 839--846.
+
+\bibitem{perona1990}
+P. Perona and J. Malik, ``Scale-space and edge detection using anisotropic diffusion,'' \emph{IEEE Trans. Pattern Anal. Mach. Intell.}, vol. 12, no. 7, pp. 629--639, Jul. 1990.
+
+\bibitem{zuiderveld1994}
+K. Zuiderveld, ``Contrast limited adaptive histogram equalization,'' in \emph{Graphics Gems IV}. San Diego, CA, USA: Academic, 1994, pp. 474--485.
+
+\bibitem{gonzalez2018}
+R. C. Gonzalez and R. E. Woods, \emph{Digital Image Processing}, 4th~ed. New York, NY, USA: Pearson, 2018.
+\end{thebibliography}
+
+\end{document}
