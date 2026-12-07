@@ -111,7 +111,7 @@ dim_impulse 0.05
   histeq_then_median             0.962   1.000   0.934   0.930   0.000
   median_then_histeq             0.962   1.000   0.934   0.930   0.000
   agcwd_then_median              0.962   1.000   0.934   0.930   0.000
-  median_then_agcwd              0.962   1.000   0.934   0.930   0.000
+  median_then_agcwd              0.962   1.000   0.933   0.931   0.000
   highest mean F1: histeq_then_median (0.962)
 low_gaussian 5
   method                            F1       P       R  locRef    flat
@@ -137,9 +137,9 @@ impulse 0.05
   none                           0.149   0.082   0.998   0.485   0.895
   histeq                         0.118   0.065   0.898   0.745   0.896
   classical_denoise              0.961   1.000   0.932   0.953   0.000
-  classical_then_histeq          0.961   1.000   0.932   0.953   0.000
+  classical_then_histeq          0.961   1.000   0.932   0.952   0.000
   auto                           0.961   1.000   0.932   0.953   0.000
-  highest mean F1: classical_denoise (0.961)
+  highest mean F1: classical_then_histeq (0.961)
 dim
   method                            F1       P       R  locRef    flat
   none                           0.989   1.000   0.978   0.516   0.000
@@ -170,8 +170,8 @@ dim_impulse 0.05
   histeq                         0.122   0.067   0.914   0.713   0.893
   classical_denoise              0.962   1.000   0.934   0.930   0.000
   classical_then_histeq          0.962   1.000   0.934   0.930   0.000
-  auto                           0.962   1.000   0.934   0.930   0.000
-  highest mean F1: classical_then_histeq (0.962)
+  auto                           0.962   1.000   0.933   0.931   0.000
+  highest mean F1: classical_denoise (0.962)
 low_gaussian 5
   method                            F1       P       R  locRef    flat
   none                           0.100   0.053   0.997   0.484   0.934
@@ -245,7 +245,7 @@ Automatic pipeline choices
   exp4_pipeline    circles        1.000    auto:agcwd
   exp4_pipeline    circles        1.000    auto:clahe
   exp4_pipeline    circles        1.000    auto:diffusion
-  exp4_pipeline    circles        0.998    auto:median_then_agcwd
+  exp4_pipeline    circles        0.997    auto:median_then_agcwd
   exp4_pipeline    circles        0.967    auto:diffusion
   exp4_real        cameraman      1.000    auto:none
   exp4_real        cameraman      0.928    auto:agcwd

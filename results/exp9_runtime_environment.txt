@@ -1,0 +1,4 @@
+MATLAB: 23.2.0.2668659 (R2023b) Update 9
+Platform: MACA64
+Image size: 256 x 256
+CPU: Apple M1 Pro

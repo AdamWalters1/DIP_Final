@@ -55,6 +55,18 @@ function run_experiments(mode)
     fprintf('Figures...\n');
     makeFigures(synth, realSet, p, outDir, recs);
     fprintf('Done. %d rows in results/metrics.csv\n', numel(recs));
+
+    fprintf('Experiment 5: statistical robustness...\n');
+    experimentRobustness(synth, p, outDir);
+    fprintf('Experiment 6: combined degradation...\n');
+    experimentCombined(synth, p, outDir);
+    fprintf('Experiment 7: parameter sensitivity...\n');
+    experimentSensitivity(synth, p, outDir);
+    fprintf('Experiment 8: natural image generalization...\n');
+    experimentGeneralization(p, outDir);
+    fprintf('Experiment 9: computational performance...\n');
+    experimentRuntime(synth, p, outDir);
+    fprintf('All nine experiments complete. Results saved in results/.\n');
 end
 
 function selfCheck(synth, p, outDir)

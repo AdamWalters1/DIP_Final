@@ -250,9 +250,9 @@ exp3_order,circles,dim_gaussian,5,diffusion_then_agcwd,diffusion_then_agcwd,0.05
 exp3_order,circles,dim_gaussian,5,diffusion_only,diffusion_only,1.000000,1.000000,1.000000,0.012945,0.353814,0.000000,618,944
 exp3_order,circles,dim_gaussian,5,agcwd_only,agcwd_only,0.029685,1.000000,0.057659,7.496063,0.343220,0.957381,20953,944
 exp3_order,circles,dim_impulse,0.05,histeq_then_median,histeq_then_median,1.000000,0.996822,0.998408,0.008091,0.353814,0.000000,618,944
-exp3_order,circles,dim_impulse,0.05,median_then_histeq,median_then_histeq,1.000000,0.996822,0.998408,0.008091,0.353814,0.000000,618,944
+exp3_order,circles,dim_impulse,0.05,median_then_histeq,median_then_histeq,1.000000,0.995763,0.997877,0.009709,0.355932,0.000000,618,944
 exp3_order,circles,dim_impulse,0.05,agcwd_then_median,agcwd_then_median,1.000000,0.995763,0.997877,0.009709,0.355932,0.000000,618,944
-exp3_order,circles,dim_impulse,0.05,median_then_agcwd,median_then_agcwd,1.000000,0.995763,0.997877,0.009709,0.355932,0.000000,618,944
+exp3_order,circles,dim_impulse,0.05,median_then_agcwd,median_then_agcwd,1.000000,0.994703,0.997345,0.011327,0.358051,0.000000,618,944
 exp3_order,circles,low_gaussian,5,histeq_then_gaussian,histeq_then_gaussian,0.036974,0.998941,0.071309,7.486942,0.370763,0.951875,17039,944
 exp3_order,circles,low_gaussian,5,gaussian_then_histeq,gaussian_then_histeq,0.025714,0.603814,0.049327,7.545058,1.347458,0.951404,16956,944
 exp3_order,circles,low_gaussian,5,clahe_then_diffusion,clahe_then_diffusion,0.479969,0.998941,0.648397,3.926944,0.375000,0.517675,1273,944
@@ -372,7 +372,7 @@ exp4_pipeline,circles,gaussian,15,auto,auto:diffusion,1.000000,1.000000,1.000000
 exp4_pipeline,circles,impulse,0.05,none,none,0.056292,0.998941,0.106578,7.210877,0.376059,0.916342,11547,944
 exp4_pipeline,circles,impulse,0.05,histeq,histeq,0.052363,0.981992,0.099424,7.193140,0.512712,0.910290,13120,944
 exp4_pipeline,circles,impulse,0.05,classical_denoise,median,1.000000,0.995763,0.997877,0.008078,0.353814,0.000000,619,944
-exp4_pipeline,circles,impulse,0.05,classical_then_histeq,median+histeq,1.000000,0.995763,0.997877,0.008078,0.353814,0.000000,619,944
+exp4_pipeline,circles,impulse,0.05,classical_then_histeq,median+histeq,1.000000,0.996822,0.998408,0.006462,0.351695,0.000000,619,944
 exp4_pipeline,circles,impulse,0.05,auto,auto:median,1.000000,0.995763,0.997877,0.008078,0.353814,0.000000,619,944
 exp4_pipeline,circles,dim,0,none,none,1.000000,1.000000,1.000000,0.000000,0.347458,0.000000,616,944
 exp4_pipeline,circles,dim,0,histeq,histeq,1.000000,1.000000,1.000000,0.000000,0.347458,0.000000,616,944
@@ -392,8 +392,8 @@ exp4_pipeline,circles,dim_gaussian,5,auto,auto:diffusion,1.000000,1.000000,1.000
 exp4_pipeline,circles,dim_impulse,0.05,none,none,0.054917,0.972458,0.103962,7.173583,0.528602,0.907917,12000,944
 exp4_pipeline,circles,dim_impulse,0.05,histeq,histeq,0.052151,0.979873,0.099031,7.211245,0.524364,0.910717,13250,944
 exp4_pipeline,circles,dim_impulse,0.05,classical_denoise,median,1.000000,0.995763,0.997877,0.009709,0.355932,0.000000,618,944
-exp4_pipeline,circles,dim_impulse,0.05,classical_then_histeq,median+histeq,1.000000,0.996822,0.998408,0.008091,0.353814,0.000000,618,944
-exp4_pipeline,circles,dim_impulse,0.05,auto,auto:median_then_agcwd,1.000000,0.995763,0.997877,0.009709,0.355932,0.000000,618,944
+exp4_pipeline,circles,dim_impulse,0.05,classical_then_histeq,median+histeq,1.000000,0.995763,0.997877,0.009709,0.355932,0.000000,618,944
+exp4_pipeline,circles,dim_impulse,0.05,auto,auto:median_then_agcwd,1.000000,0.994703,0.997345,0.011327,0.358051,0.000000,618,944
 exp4_pipeline,circles,low_gaussian,5,none,none,0.028757,0.996822,0.055901,7.492041,0.369703,0.954997,21421,944
 exp4_pipeline,circles,low_gaussian,5,histeq,histeq,0.032691,0.998941,0.063310,7.471241,0.377119,0.947006,19455,944
 exp4_pipeline,circles,low_gaussian,5,classical_denoise,gaussian,0.033380,0.996822,0.064597,7.512138,0.366525,0.959033,18454,944
